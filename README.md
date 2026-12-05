@@ -31,7 +31,7 @@ Keys: `,` `/` or `;` `.` move, `Enter` selects, `` ` `` goes back.
 
 ## Install
 
-Download the firmware from [Releases](https://github.com/INLEI12138/Cardpunk-Launcher/releases) or the [`firmware/`](firmware) folder.
+Download the firmware from the [`firmware/`](firmware) folder.
 
 | File | Use |
 |---|---|
@@ -85,7 +85,7 @@ MIT, same as upstream. See [LICENSE](LICENSE).
 
 ## 安装
 
-固件在 [Releases](https://github.com/INLEI12138/Cardpunk-Launcher/releases) 或 [`firmware/`](firmware) 文件夹。
+固件在 [`firmware/`](firmware) 文件夹。
 
 | 文件 | 用途 |
 |---|---|
