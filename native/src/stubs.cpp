@@ -79,7 +79,36 @@ bool launcherBootCurrentApp() { return false; }
 void launcherShowAppActions(const char *) {}
 void launcherShowAppLauncher() {}
 
+#ifdef CARDPUNK_DEMO_APPS
+// Fake Wi-Fi for the Cardpunk Wi-Fi page: a few networks, connect always succeeds
+static bool demoWifiOn = false;
+bool launcherWifiIsConnected() { return demoWifiOn; }
+bool launcherWifiStop() {
+    demoWifiOn = false;
+    return true;
+}
+std::string launcherWifiLocalIp() { return demoWifiOn ? "192.168.1.42" : "0.0.0.0"; }
+int launcherWifiScan(std::vector<LauncherWifiAp> &out) {
+    out.clear();
+    const char *n[] = {"Home-5G", "CoffeeShop", "OSU-Guest", "Neighbor"};
+    const int r[] = {-48, -71, -63, -85};
+    for (int i = 0; i < 4; i++) {
+        LauncherWifiAp ap;
+        ap.ssid = n[i];
+        ap.rssi = r[i];
+        ap.authmode = (wifi_auth_mode_t)(i == 2 ? 0 : 3);
+        out.push_back(ap);
+    }
+    return 4;
+}
+bool wifiConnect(const String &ssid, int, bool) {
+    setWifiCredential(ssid, "demo");
+    demoWifiOn = true;
+    return true;
+}
+#else
 bool launcherWifiIsConnected() { return false; }
+#endif
 
 String keyboard(String mytext, int, const String &) { return mytext; }
 
@@ -110,7 +139,11 @@ bool GetJsonFromLauncherHub(uint8_t, const String &, bool, const String &) { ret
 // writes always report success without persisting or encrypting anything,
 // matching the "settings screens run with defaults every time" behavior
 // above.
+#ifdef CARDPUNK_DEMO_APPS
+bool hostedWifiAvailable = true; // fake Wi-Fi above
+#else
 bool hostedWifiAvailable = false;
+#endif
 void launcherWifiHostedResetGuard() {}
 
 String wifiPwdEncrypt(const String &plain) { return plain; }

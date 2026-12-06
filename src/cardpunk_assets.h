@@ -54,18 +54,22 @@ static const uint16_t cp_ic_USB[] = {
 static const uint16_t cp_ic_PM[] = {
     0xffff, 0x8101, 0x8101, 0xffff, 0x8801, 0x8801, 0xffff, 0x8011, 0x8011, 0xffff
 };
+static const uint16_t cp_ic_WIFI[] = {
+    0x7f0, 0x180c, 0x2002, 0x43e1, 0xc18, 0x1004, 0x1c0, 0x220, 0x0, 0x1c0, 0x1c0, 0x1c0
+};
 static const uint16_t cp_ic_OFF[] = {
     0xc0, 0x8c4, 0x18c6, 0x30c3, 0x20c1, 0x2001, 0x2001, 0x2001, 0x3003, 0x1806, 0xc0c, 0x7f8
 };
 static const CpIcon cp_icons[] = {
-    {"SD",  12, 14, cp_ic_SD },
-    {"OTA", 16, 14, cp_ic_OTA},
-    {"APP", 14, 12, cp_ic_APP},
-    {"WUI", 16, 14, cp_ic_WUI},
-    {"CFG", 15, 15, cp_ic_CFG},
-    {"USB", 12, 14, cp_ic_USB},
-    {"PM",  16, 10, cp_ic_PM },
-    {"OFF", 14, 12, cp_ic_OFF}
+    {"SD",   12, 14, cp_ic_SD  },
+    {"OTA",  16, 14, cp_ic_OTA },
+    {"APP",  14, 12, cp_ic_APP },
+    {"WUI",  16, 14, cp_ic_WUI },
+    {"CFG",  15, 15, cp_ic_CFG },
+    {"USB",  12, 14, cp_ic_USB },
+    {"PM",   16, 10, cp_ic_PM  },
+    {"WIFI", 15, 12, cp_ic_WIFI},
+    {"OFF",  14, 12, cp_ic_OFF }
 };
 struct CpGlyph {
     char c;

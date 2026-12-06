@@ -20,4 +20,6 @@ void cpBootFrame(bool reset);
 void cpDrawMainMenu(std::vector<MenuOptions> &opt, int index, bool forceFullRedraw);
 void cpAppsMenu();
 void cpSettingsItems(std::vector<Option> &opts);
+void cpWifiMenu();        // scan / add / forget networks, auto-connect toggle
+void cpWifiBootConnect(); // background connect to the best saved network at boot
 #endif

@@ -459,6 +459,9 @@ Launcher:
     RAM_LOG("launcher-label");
     LongPress = false;
     tft->fillScreen(BGCOLOR);
+#ifdef CARDPUNK
+    cpWifiBootConnect();
+#endif
     launcherConsoleFlush();
 #if LED > 0 && defined(HEADLESS)
     launcherGpioWrite(LED, LED_ON ? LOW : HIGH); // turn off the LED
@@ -522,6 +525,9 @@ void loop() {
         if (menuItems[i].name == "WUI") {
             menuItems.insert(menuItems.begin() + i, MenuOptions("APP", "Installed firmware", []() {
                                  cpAppsMenu();
+                             }));
+            menuItems.insert(menuItems.begin() + i + 1, MenuOptions("WIFI", "Scan, add, auto-connect", []() {
+                                 cpWifiMenu();
                              }));
             break;
         }

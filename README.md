@@ -22,7 +22,8 @@ A cyberpunk-themed build of [Launcher](https://github.com/bmorcelli/Launcher) fo
 ## What's different
 
 - **Boot screen** – the CARDPUNK title glitches in, a red underline sweeps across, LAUNCHER types out, and a blue progress bar tracks the boot countdown. Installed apps sit in a strip at the top; keys 1–9, 0 still boot them directly.
-- **Main menu** – one large pixel icon at a time: SD card, Online (OTA), Apps, Web UI, USB disk, Partitions, Config, Power off. Red frame, scanline background, blue arrows and page dots.
+- **Main menu** – one large pixel icon at a time: SD card, Online (OTA), Apps, Wi-Fi, Web UI, USB disk, Partitions, Config, Power off. Red frame, scanline background, blue arrows and page dots.
+- **Wi-Fi** – scan nearby networks (strongest first, saved ones marked `*`), join one or a hidden SSID, connect to or forget saved networks, disconnect. With **Auto-join** on, Cardpunk connects to the strongest saved network in the background after every boot, without holding up the menu.
 - **APPS** – list of firmware installed through Launcher; select one to boot it. *Manage apps…* opens the original menu (launch, rename, backup, restore, delete).
 - **Settings** – *UI Color* is replaced by **Text** (yellow / blue / green / white / pink), **BG** (black / navy / dark red / forest / purple), **Glitch FX** on/off and **Preview Boot**. Saved to `/config.conf` (`cpTxt`, `cpBg`, `cpGlitch`) and NVS.
 - All menu frames are red; the selected list row has a dark red band with a blue `>`.
@@ -76,7 +77,8 @@ MIT, same as upstream. See [LICENSE](LICENSE).
 ## 改动
 
 - **开屏**：CARDPUNK 标题故障入场，红色下划线扫过，LAUNCHER 逐字出现，蓝色进度条跟启动倒计时同步。已装固件显示在顶部，数字键 1–9、0 可以直接启动。
-- **主界面**：一次显示一个大像素图标：SD 卡、在线安装、APPS、网页管理、USB 磁盘、分区管理、设置、关机。红色外框、扫描线背景、蓝色箭头和页码。
+- **主界面**：一次显示一个大像素图标：SD 卡、在线安装、APPS、Wi-Fi、网页管理、USB 磁盘、分区管理、设置、关机。红色外框、扫描线背景、蓝色箭头和页码。
+- **Wi-Fi**：扫描附近网络（信号强的在前，已保存的标 `*`），加入网络或隐藏 SSID，连接或忘记已保存的网络，断开连接。打开 **Auto-join** 后，每次开机会在后台自动连上信号最强的已保存网络，不耽误进菜单。
 - **APPS**：列出通过 Launcher 安装的固件，选中即启动。*Manage apps…* 进入原版管理菜单（启动、重命名、备份、还原、删除）。
 - **设置**：原来的 *UI Color* 换成 **Text** 字色（黄/蓝/绿/白/粉）、**BG** 背景色（黑/深蓝/暗红/墨绿/深紫）、**Glitch FX** 闪屏开关和 **Preview Boot** 预览开屏。保存在 `/config.conf`（`cpTxt`、`cpBg`、`cpGlitch`）和设备内部存储。
 - 所有菜单外框统一为红色，列表选中行为暗红底加蓝色 `>`。

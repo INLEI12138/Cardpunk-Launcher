@@ -3,8 +3,12 @@
 #include "app_registry.h"
 #include "cardpunk_assets.h"
 #include "display.h"
+#include "idf/idf_wifi.h"
 #include "idf/launcher_platform.h"
+#include "mykeyboard.h"
+#include "onlineLauncher.h"
 #include "settings.h"
+#include <algorithm>
 
 uint8_t cpText = 0;
 uint8_t cpBg = 0;
@@ -219,6 +223,7 @@ static const char *menuLabel(const String &n) {
     if (n == "CFG") return "CONFIG";
     if (n == "APP") return "APPS";
     if (n == "OFF") return "POWER OFF";
+    if (n == "WIFI") return "WI-FI";
     if (n.startsWith("PM")) return "PARTITIONS";
     return n.c_str();
 }
@@ -331,5 +336,162 @@ void cpSettingsItems(std::vector<Option> &opts) {
                         saveConfigs();
                     }});
     opts.push_back({"Preview Boot", []() { initDisplayLoop(); }});
+}
+/* ---------- Wi-Fi page ---------- */
+static volatile bool wifiBusy = false; // background boot connect in progress
+static String wifiSsid;                // network we last connected to
+
+static void waitWifiBusy() {
+    if (!wifiBusy) return;
+    displayRedStripe("Connecting...");
+    while (wifiBusy) launcherDelayMs(100);
+}
+
+static bool connectTo(const String &ssid, int auth) {
+    if (!wifiConnect(ssid, auth)) return false;
+    wifiSsid = ssid;
+    displayRedStripe("Connected: " + ssid);
+    launcherDelayMs(900);
+    return true;
+}
+
+static void scanMenu() {
+    waitWifiBusy();
+    displayRedStripe("Scanning...");
+    std::vector<LauncherWifiAp> nets;
+    if (launcherWifiScan(nets) < 0) {
+        displayError("WiFi scan failed", true);
+        return;
+    }
+    std::sort(nets.begin(), nets.end(), [](const LauncherWifiAp &a, const LauncherWifiAp &b) {
+        return a.rssi > b.rssi;
+    });
+    std::vector<Option> o;
+    std::vector<String> seen;
+    for (const LauncherWifiAp &ap : nets) {
+        String ssid = ap.ssid.c_str();
+        if (ssid.isEmpty() || std::find(seen.begin(), seen.end(), ssid) != seen.end()) continue;
+        seen.push_back(ssid);
+        String pwd;
+        const bool saved = getWifiCredential(ssid, pwd);
+        const int auth = static_cast<int>(ap.authmode);
+        String label = String(ap.rssi) + " " + ssid + (saved ? " *" : "") + (auth ? "" : " (open)");
+        o.push_back({label, [ssid, auth]() { connectTo(ssid, auth); }, saved ? ALCOLOR : FGCOLOR});
+    }
+    o.push_back({"Hidden SSID...", []() {
+                     String ssid = keyboard("", 32, "Network name (SSID):");
+                     if (ssid != String(KEY_ESCAPE) && !ssid.isEmpty()) connectTo(ssid, 8);
+                 }});
+    o.push_back({"Back", []() {}});
+    loopOptions(o);
+    returnToMenu = false;
+}
+
+static void savedMenu() {
+    std::vector<LauncherSavedWifiNetwork> saved = getSavedWifiNetworks();
+    if (saved.empty()) {
+        displayError("No saved networks", true);
+        return;
+    }
+    std::vector<Option> o;
+    for (const LauncherSavedWifiNetwork &n : saved) {
+        String ssid = n.ssid;
+        o.push_back({ssid, [ssid]() {
+                         std::vector<Option> a = {
+                             {"Connect",
+                              [ssid]() {
+                                  waitWifiBusy();
+                                  connectTo(ssid, 8);
+                              }                 },
+                             {"Forget",
+                              [ssid]() {
+                                  removeWifiCredential(ssid);
+                                  displayRedStripe("Forgot " + ssid);
+                                  launcherDelayMs(900);
+                              }                 },
+                             {"Back",    []() {}},
+                         };
+                         loopOptions(a);
+                     }});
+    }
+    o.push_back({"Back", []() {}});
+    loopOptions(o);
+    returnToMenu = false;
+}
+
+void cpWifiMenu() {
+    if (!hostedWifiAvailable) {
+        displayError("WiFi unavailable", true);
+        return;
+    }
+    bool stay = true;
+    while (stay) {
+        const bool on = launcherWifiIsConnected();
+        String st =
+            wifiBusy ? String("Connecting...")
+            : on ? (wifiSsid.isEmpty() ? String("Online") : wifiSsid) + " " + launcherWifiLocalIp().c_str()
+                 : String("Offline");
+        std::vector<Option> o = {
+            {st, []() {}, ALCOLOR},
+            {"Scan networks", []() { scanMenu(); }},
+            {"Saved (" + String(getSavedWifiNetworks().size()) + ")", []() { savedMenu(); }},
+            {autoConnect ? "[x] Auto-join" : "[ ] Auto-join", []() {
+                 autoConnect = !autoConnect;
+                 saveConfigs();
+             }},
+        };
+        if (on) o.push_back({"Disconnect", []() { launcherWifiStop(); }});
+        o.push_back({"Back", [&stay]() { stay = false; }});
+        if (loopOptions(o) < 0) stay = false;
+        returnToMenu = false;
+    }
+}
+
+/* ---------- connect at boot, in the background so the menu stays usable ---------- */
+#ifndef USE_NATIVE_SDL
+struct WifiCred {
+    String ssid, pwd;
+};
+
+static void wifiBootTask(void *arg) {
+    std::vector<WifiCred> *creds = static_cast<std::vector<WifiCred> *>(arg);
+    std::vector<LauncherWifiAp> nets;
+    const WifiCred *best = nullptr;
+    int bestRssi = -1000;
+    if (launcherWifiScan(nets) > 0) {
+        for (const LauncherWifiAp &ap : nets) {
+            for (const WifiCred &c : *creds) {
+                if (c.ssid == ap.ssid.c_str() && ap.rssi > bestRssi) {
+                    best = &c;
+                    bestRssi = ap.rssi;
+                }
+            }
+        }
+    }
+    if (best && launcherWifiConnect(best->ssid.c_str(), best->pwd.c_str(), 15000)) wifiSsid = best->ssid;
+    delete creds;
+    wifiBusy = false;
+    vTaskDelete(nullptr);
+}
+#endif
+
+void cpWifiBootConnect() {
+#ifndef USE_NATIVE_SDL
+    if (!autoConnect || !hostedWifiAvailable || wifiBusy || launcherWifiIsConnected()) return;
+    std::vector<WifiCred> *creds = new std::vector<WifiCred>();
+    for (const LauncherSavedWifiNetwork &n : getSavedWifiNetworks()) {
+        String pwd;
+        if (getWifiCredential(n.ssid, pwd)) creds->push_back({n.ssid, pwd});
+    }
+    if (creds->empty()) {
+        delete creds;
+        return;
+    }
+    wifiBusy = true;
+    if (xTaskCreate(wifiBootTask, "cp_wifi", 6144, creds, 1, nullptr) != pdPASS) {
+        delete creds;
+        wifiBusy = false;
+    }
+#endif
 }
 #endif
